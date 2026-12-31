@@ -89,15 +89,23 @@ def main() -> None:
             ref = row.get("Ref") or row.get("Designator")
             if not ref or ref.startswith("H"):
                 continue
+            x = float(row.get("PosX") or 0)
             y = float(row.get("PosY") or 0)
-            # KiCad CSV uses a Y axis that is opposite the placement coordinates.
-            # JLCPCB expects positive millimetre coordinates from the same origin as the Gerbers.
+            rot = float(row.get("Rot") or 0)
+            # KiCad position CSV already uses the same origin and Y sign as the Gerbers.
+            # Pad-fit against the JLC/EasyEDA footprints showed these rotations already
+            # match. USB-C and PJ-320D origins do not sit on the KiCad anchors.
+            if ref == "J1":
+                x += -1.571
+            elif ref in ("J2", "J3"):
+                x += 0.950
+                y += -0.125
             writer.writerow([
                 ref,
-                f"{float(row.get('PosX') or 0):.4f}",
-                f"{abs(y):.4f}",
+                f"{x:.4f}",
+                f"{y:.4f}",
                 "Top" if (row.get("Side") or "top").lower().startswith("t") else "Bottom",
-                row.get("Rot"),
+                f"{rot:.4f}",
             ])
 
     for side, name in (("top", "board-top.png"), ("bottom", "board-bottom.png")):

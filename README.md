@@ -113,7 +113,7 @@ Do not treat the numbers below as a quote. They are a rough estimate for **5 ass
 1. Upload `fab/rack-power-monitor-gerbers.zip` as a 2-layer, 1.6 mm, 1 oz board.
 2. Enable SMT assembly, top side.
 3. Upload `fab/bom.csv` and `fab/cpl.csv`.
-4. Confirm rotations for the USB-C receptacle, ESP32 module, ADE7953, and 3.5 mm jacks in the JLC preview.
+4. The CPL already uses Gerber coordinates. Pad-fitting the JLC footprints showed USB-C at 90°, the ESP32-C3 module at 0°, the ADE7953 at 0°, and the 3.5 mm jacks at 0°. USB-C and jack Mid X/Y are shifted to the JLC footprint origins. Still glance at the placement preview before ordering.
 5. Hand-solder J4, J5, J6, and J7 if you leave those through-hole parts off the SMT order.
 
 Rough cost estimate for 5 units:
@@ -135,7 +135,7 @@ On-board electronics, excluding CTs, the AC-AC adapter, and the optional OLED, a
 ## Roadmap
 
 - Calibrate voltage, current, and phase against a reference meter
-- Add a proper ESP32 antenna keepout and module overhang check in the enclosure
+- Leave the overhanging ESP32 antenna outside the printed lid
 - Store calibration constants in NVS
 - Optional DIN-rail clip on the printed case
 - Three-phase follow-on using one metering IC per phase

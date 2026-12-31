@@ -25,7 +25,7 @@ PLACE = {
     "C2": ("Capacitor_SMD", "C_0603_1608Metric", 26.0, 40.0, 0),
     "C3": ("Capacitor_SMD", "C_0805_2012Metric", 30.0, 40.0, 0),
     "C4": ("Capacitor_SMD", "C_0603_1608Metric", 34.0, 40.0, 0),
-    "U1": ("RF_Module", "ESP32-C3-WROOM-02", 30.0, 18.0, 0),
+    "U1": ("RF_Module", "ESP32-C3-WROOM-02", 30.0, 12.5, 0),
     "R3": ("Resistor_SMD", "R_0603_1608Metric", 42.0, 28.0, 90),
     "C5": ("Capacitor_SMD", "C_0603_1608Metric", 45.0, 28.0, 90),
     "SW1": ("Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A", 42.0, 34.0, 0),
@@ -133,6 +133,26 @@ def add_text(board: pcbnew.BOARD, text: str, x: float, y: float, size: float = 1
     board.Add(t)
 
 
+def add_antenna_keepout(board: pcbnew.BOARD) -> None:
+    """Keep copper, tracks, and vias out from under the ESP32-C3 antenna."""
+    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        zone = pcbnew.ZONE(board)
+        zone.SetIsRuleArea(True)
+        zone.SetLayer(layer)
+        zone.SetDoNotAllowCopperPour(True)
+        zone.SetDoNotAllowTracks(True)
+        zone.SetDoNotAllowVias(True)
+        zone.SetDoNotAllowPads(False)
+        zone.SetDoNotAllowFootprints(False)
+        outline = zone.Outline()
+        outline.NewOutline()
+        # Module antenna occupies the top ~6 mm of the footprint. With U1 at
+        # y=12.5 mm the antenna sits past the board edge; keep the feed margin clear.
+        for x, y in ((16.0, 0.0), (44.0, 0.0), (44.0, 3.0), (16.0, 3.0)):
+            outline.Append(mm(x), mm(y))
+        board.Add(zone)
+
+
 def add_zone(board: pcbnew.BOARD, net: pcbnew.NETINFO_ITEM, layer: int) -> None:
     zone = pcbnew.ZONE(board)
     zone.SetLayer(layer)
@@ -188,8 +208,8 @@ def main() -> None:
                     missing.append((ref, pad.GetNumber()))
 
     add_outline(board)
-    add_text(board, "RACK POWER MONITOR", 58, 8.0, 1.4)
-    add_text(board, "PROTOTYPE", 82, 8.0, 1.2)
+    add_text(board, "RACK POWER MONITOR", 58, 22.0, 1.4)
+    add_text(board, "PROTOTYPE", 82, 22.0, 1.2)
     add_text(board, "USB-C ONLY", 8, 44, 1.0)
     add_text(board, "AC-AC 9V", 12, 74, 1.0)
     add_text(board, "CT1", 104, 52, 1.0)
@@ -199,6 +219,7 @@ def main() -> None:
     gnd = netinfo["GND"]
     add_zone(board, gnd, pcbnew.F_Cu)
     add_zone(board, gnd, pcbnew.B_Cu)
+    add_antenna_keepout(board)
 
     out = HW / "rack-power-monitor.kicad_pcb"
     pcbnew.SaveBoard(str(out), board)
