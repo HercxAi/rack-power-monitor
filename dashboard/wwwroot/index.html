@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Rack Power Monitor</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; background: #0f1419; color: #e7ecf1; }
+    h1 { margin-top: 0; }
+    .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+    .card { background: #1b242e; padding: 12px 16px; border-radius: 8px; min-width: 140px; }
+    .card span { display: block; color: #9fb0c0; font-size: 12px; }
+    canvas { width: 100%; max-width: 960px; background: #1b242e; border-radius: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Rack Power Monitor</h1>
+  <p>Prototype telemetry. Not a revenue meter.</p>
+  <div class="cards">
+    <div class="card"><span>Voltage</span><strong id="v">--</strong></div>
+    <div class="card"><span>Current A</span><strong id="ia">--</strong></div>
+    <div class="card"><span>Power</span><strong id="p">--</strong></div>
+    <div class="card"><span>Energy</span><strong id="e">--</strong></div>
+    <div class="card"><span>Power factor</span><strong id="pf">--</strong></div>
+  </div>
+  <canvas id="chart" width="960" height="280"></canvas>
+  <script>
+    const hist = [];
+    async function tick() {
+      const latest = await fetch('/api/latest').then(r => r.json()).catch(() => null);
+      if (latest) {
+        document.getElementById('v').textContent = latest.voltageV.toFixed(1) + ' V';
+        document.getElementById('ia').textContent = latest.currentA.toFixed(2) + ' A';
+        document.getElementById('p').textContent = latest.powerW.toFixed(0) + ' W';
+        document.getElementById('e').textContent = latest.energyWh.toFixed(1) + ' Wh';
+        document.getElementById('pf').textContent = latest.powerFactor.toFixed(2);
+      }
+      const rows = await fetch('/api/history').then(r => r.json()).catch(() => []);
+      draw(rows.map(r => r.powerW));
+    }
+    function draw(values) {
+      const c = document.getElementById('chart');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (!values.length) return;
+      const max = Math.max(10, ...values);
+      ctx.strokeStyle = '#5cc8ff';
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        const x = (i / Math.max(1, values.length - 1)) * (c.width - 20) + 10;
+        const y = c.height - 10 - (v / max) * (c.height - 20);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+    }
+    setInterval(tick, 1000);
+    tick();
+  </script>
+</body>
+</html>
