@@ -1,0 +1,11 @@
+.pio/
+**/bin/
+**/obj/
+*.kicad_prl
+*-backups/
+fp-info-cache
+__pycache__/
+*.pyc
+erc.rpt
+drc.rpt
+dashboard/RackPowerMonitor.csproj.user
